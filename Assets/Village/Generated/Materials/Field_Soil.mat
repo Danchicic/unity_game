@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Field_Soil
+  m_Shader: {fileID: 4800000, guid: 32523f7de30704dc3b3d6cfa9428b028, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _DryTex:
+        m_Texture: {fileID: 2800000, guid: 2d3b1fa80e82940c5a9e5c293da51a9b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Mask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SoilNormal:
+        m_Texture: {fileID: 2800000, guid: 8cf8f787130f64905ae24f239d1d92d4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SoilTex:
+        m_Texture: {fileID: 2800000, guid: 1db47e71a377d4ba0a740d296616dab3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Canopy: 0
+    - _FurrowAmp: 0.8
+    - _FurrowPeriod: 0.35
+    - _NormalStrength: 0.7
+    - _TileMeters: 4
+    m_Colors:
+    - _CanopyColor: {r: 0.32999998, g: 0.52, b: 0.19999996, a: 1}
+    - _DryTint: {r: 0.85, g: 0.8, b: 0.68, a: 1}
+    - _PreparedTint: {r: 0.95, g: 0.88, b: 0.8, a: 1}
+    - _SoilTint: {r: 0.82, g: 0.76, b: 0.7, a: 1}
+    - _StrawColor: {r: 0.86, g: 0.75, b: 0.4699999, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

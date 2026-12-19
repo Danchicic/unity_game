@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Цифровой двойник фермы «Деревня»</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>Цифровой двойник фермы «Деревня»</h1>
+        <div class="sub">Практики 13–16 · облачные вычисления</div>
+      </div>
+    </div>
+
+    <div class="stat" title="Режим сервера: demo — локальный демо-сервер, cloud — Yandex Cloud">
+      <span class="stat-label">Режим</span>
+      <span class="badge" id="mode">—</span>
+    </div>
+
+    <div class="stat">
+      <span class="stat-label">Игровое время</span>
+      <span class="stat-value" id="clock">—</span>
+    </div>
+
+    <div class="stat">
+      <span class="stat-label">Связь</span>
+      <span class="link" id="link"><span class="dot"></span><span id="linkText">подключение…</span></span>
+    </div>
+
+    <div class="stat" id="latencyBox" title="Задержка «нажатие в панели → команда применена в сцене» (по clientSentAt). Критерий приёмки PRD: меньше 2 с.">
+      <span class="stat-label">Латентность команды</span>
+      <span class="stat-value"><span id="latency">команд ещё не было</span> <span class="ok-badge" id="latencyBadge" hidden></span></span>
+    </div>
+
+    <details class="settings">
+      <summary title="Настройки подключения">Настройки</summary>
+      <form class="settings-body" id="settingsForm" autocomplete="off">
+        <label>API: <code id="apiBase"></code></label>
+        <label for="tokenInput">Ключ доступа (X-Twin-Token)</label>
+        <input id="tokenInput" type="password" autocomplete="off" placeholder="не задан">
+        <div class="row">
+          <button type="submit" id="tokenSave" class="btn small">Сохранить</button>
+          <button type="button" id="tokenClear" class="btn small ghost">Сбросить</button>
+        </div>
+        <p class="hint">Нужен только для облака. Можно передать в адресе: <code>?token=…</code>, базу API — <code>?api=https://…</code>.</p>
+      </form>
+    </details>
+  </header>
+
+  <main class="layout">
+    <section class="map-pane">
+      <div class="map-wrap" id="mapWrap">
+        <canvas id="map" aria-label="Карта фермы"></canvas>
+        <div class="map-tooltip" id="tooltip" hidden></div>
+        <div class="map-hint" id="mapHint" hidden></div>
+        <div class="map-tools">
+          <button type="button" class="btn small" id="fitBtn" title="Показать всю карту">Вся карта</button>
+        </div>
+        <details class="legend" id="legend" open>
+          <summary class="legend-title">Слои</summary>
+          <label><input type="checkbox" data-layer="fields" checked><span class="sw sw-field"></span>Поля</label>
+          <label><input type="checkbox" data-layer="areas" checked><span class="sw sw-farm"></span>Луг, фермы, взлётка</label>
+          <label><input type="checkbox" data-layer="roads" checked><span class="sw sw-road"></span>Дороги</label>
+          <label><input type="checkbox" data-layer="rail" checked><span class="sw sw-rail"></span>Ж/д путь</label>
+          <label><input type="checkbox" data-layer="water" checked><span class="sw sw-water"></span>Река, пруд</label>
+          <label><input type="checkbox" data-layer="vehicles" checked><span class="sw sw-veh"></span>Техника <span class="sw sw-rt"></span>маршрутная</label>
+          <label><input type="checkbox" data-layer="train" checked><span class="sw sw-train"></span>Поезд</label>
+          <label><input type="checkbox" data-layer="an2" checked><span class="sw sw-an2"></span>Ан-2</label>
+          <label><input type="checkbox" data-layer="herd" checked><span class="sw sw-cow"></span>Стадо</label>
+          <label><input type="checkbox" data-layer="people" checked><span class="sw sw-person"></span>Жители</label>
+          <label><input type="checkbox" data-layer="routes" checked><span class="sw sw-route"></span>Маршруты</label>
+          <label><input type="checkbox" data-layer="labels" checked><span class="sw sw-label">Аа</span>Подписи</label>
+          <label><input type="checkbox" data-layer="grid" checked><span class="sw sw-grid"></span>Сетка</label>
+        </details>
+      </div>
+    </section>
+
+    <aside class="side">
+      <!-- Алерты -->
+      <section class="card" id="alertsCard">
+        <h2>Алерты <span class="count" id="alertsCount"></span></h2>
+        <ul class="alerts" id="alerts"><li class="muted">нет данных</li></ul>
+      </section>
+
+      <!-- Команды -->
+      <section class="card">
+        <h2>Команды</h2>
+        <div class="field-label">Скорость времени</div>
+        <div class="seg" id="speedGroup">
+          <button type="button" class="btn" data-speed="0">Пауза</button>
+          <button type="button" class="btn" data-speed="1">×1</button>
+          <button type="button" class="btn" data-speed="2">×3</button>
+          <button type="button" class="btn" data-speed="3">×10</button>
+        </div>
+        <div class="row gap">
+          <button type="button" class="btn" id="trainBtn">Вызвать поезд</button>
+          <button type="button" class="btn" id="an2Btn">Вылет Ан-2</button>
+        </div>
+        <div class="cmd-status" id="cmdStatus"></div>
+        <div class="field-label">Последние команды</div>
+        <ul class="cmd-list" id="cmdList"><li class="muted">команд ещё не было</li></ul>
+      </section>
+
+      <!-- Маршрут -->
+      <section class="card" id="routeCard">
+        <h2>Маршрут трактору</h2>
+        <label class="field-label" for="vehicleSelect">Машина</label>
+        <select id="vehicleSelect" disabled><option value="">—</option></select>
+        <p class="hint warn" id="noVehicles" hidden>В сцене нет машин, принимающих маршруты</p>
+
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab active" data-tab="draw" role="tab">Нарисовать маршрут</button>
+          <button type="button" class="tab" data-tab="snake" role="tab">Змейка по полю (расчёт в облаке)</button>
+        </div>
+
+        <div class="tab-body" data-body="draw">
+          <div class="row gap">
+            <button type="button" class="btn" id="drawToggle">Рисовать на карте</button>
+            <select id="drawTask" title="Задание">
+              <option value="drive">Ехать</option>
+              <option value="plough">Пахать</option>
+              <option value="sow">Сеять</option>
+              <option value="harvest">Убирать</option>
+            </select>
+          </div>
+          <div class="muted small" id="draftInfo">Точек: 0</div>
+          <div class="row gap">
+            <button type="button" class="btn small ghost" id="draftUndo" title="Backspace">Убрать последнюю</button>
+            <button type="button" class="btn small ghost" id="draftClear">Очистить</button>
+            <button type="button" class="btn small primary" id="draftSend">Отправить</button>
+          </div>
+        </div>
+
+        <div class="tab-body" data-body="snake" hidden>
+          <label class="field-label" for="fieldSelect">Поле</label>
+          <div class="row gap">
+            <select id="fieldSelect"></select>
+            <button type="button" class="btn small" id="rectPick" title="Два клика по карте — противоположные углы">Выделить на карте</button>
+          </div>
+          <div class="grid2">
+            <label>Ширина захвата, м<input type="number" id="pWidth" value="12" min="1" max="50" step="0.5"></label>
+            <label>Радиус разворота, м<input type="number" id="pRadius" value="4" min="1" max="30" step="0.5"></label>
+            <label>Направление проходов
+              <select id="pAxis">
+                <option value="auto">Авто (вдоль длинной стороны)</option>
+                <option value="x">Вдоль X</option>
+                <option value="z">Вдоль Z</option>
+              </select>
+            </label>
+            <label>Кругов по краю
+              <select id="pPasses">
+                <option value="0">0</option>
+                <option value="1" selected>1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+              </select>
+            </label>
+            <label>Задание
+              <select id="snakeTask">
+                <option value="plough" selected>Пахать</option>
+                <option value="sow">Сеять</option>
+                <option value="harvest">Убирать</option>
+                <option value="drive">Ехать</option>
+              </select>
+            </label>
+          </div>
+          <div class="row gap">
+            <button type="button" class="btn" id="planBtn">Рассчитать</button>
+            <button type="button" class="btn primary" id="planSend">Отправить трактору</button>
+            <button type="button" class="btn small ghost" id="planClear">Убрать с карты</button>
+          </div>
+          <div class="plan-stats" id="planStats"></div>
+          <p class="formula" id="formula">
+            n = ⌈B / w⌉ проходов (B — ширина поля поперёк проходов, w — ширина захвата), между ними n − 1 разворотов.
+            Если w ≥ 2R — «плоский» разворот (две четверти окружности и прямая), иначе «петля Ω»
+            (три касающиеся дуги, вылет h + R, h = √(4R² − ((w + 2R)/2)²)).
+            Концы проходов отступают от края на вылет разворота, поворотные полосы закрываются кругами по краю.
+          </p>
+        </div>
+
+        <div class="sent-info" id="sentInfo" hidden></div>
+        <div class="route-msg" id="routeMsg"></div>
+      </section>
+
+      <!-- Запасы -->
+      <section class="card">
+        <h2>Запасы</h2>
+        <div class="row gap chart-opts">
+          <label>Ось
+            <select id="xMode">
+              <option value="real">реальное время</option>
+              <option value="game">игровое время</option>
+            </select>
+          </label>
+          <label>Окно
+            <select id="xWindow">
+              <option value="300000">5 мин</option>
+              <option value="1800000" selected>30 мин</option>
+              <option value="0">всё</option>
+            </select>
+          </label>
+        </div>
+        <div class="charts" id="charts">
+          <div class="chart"><div class="chart-head"><span>Зерно, т</span><b id="v-grain">—</b></div><canvas data-chart="grain"></canvas></div>
+          <div class="chart"><div class="chart-head"><span>Молоко, л</span><b id="v-milk">—</b></div><canvas data-chart="milk"></canvas></div>
+          <div class="chart"><div class="chart-head"><span>Яйца, шт</span><b id="v-eggs">—</b></div><canvas data-chart="eggs"></canvas></div>
+          <div class="chart"><div class="chart-head"><span>Топливо, л</span><b id="v-fuel">—</b></div><canvas data-chart="fuel"></canvas></div>
+        </div>
+      </section>
+
+      <!-- Журнал -->
+      <section class="card">
+        <h2>Журнал событий</h2>
+        <ul class="journal" id="journal"><li class="muted">событий нет</li></ul>
+      </section>
+
+      <!-- Сцена -->
+      <section class="card">
+        <h2>Сцена</h2>
+        <dl class="kv" id="scene"><dt>нет данных</dt><dd></dd></dl>
+      </section>
+
+      <!-- Отчёт -->
+      <section class="card">
+        <h2>Суточный отчёт <span class="muted small">(расчёт на сервере)</span></h2>
+        <div class="table-wrap">
+          <table class="report">
+            <thead><tr><th>День</th><th>Удой, л</th><th>Отгружено зерна, т</th><th>Топливо, л</th><th>Яйца</th></tr></thead>
+            <tbody id="report"><tr><td colspan="5" class="muted">нет данных</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="map.js"></script>
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

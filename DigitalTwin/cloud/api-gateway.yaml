@@ -1,0 +1,43 @@
+# Спецификация Yandex API Gateway для цифрового двойника «Деревня».
+# Подстановки ${FUNCTION_ID}, ${SA_ID}, ${BUCKET} делает deploy.sh (envsubst / sed).
+#   /api/...   → облачная функция (index.handler), тот же API, что у демо-сервера;
+#   /, /{file} → статическая веб-панель из бакета Object Storage (папка panel/ проекта).
+openapi: 3.0.0
+info:
+  title: village-twin
+  version: 1.0.0
+paths:
+  /:
+    get:
+      x-yc-apigateway-integration:
+        type: object_storage
+        bucket: ${BUCKET}
+        object: panel/index.html
+        service_account_id: ${SA_ID}
+  /{file+}:
+    get:
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema:
+            type: string
+      x-yc-apigateway-integration:
+        type: object_storage
+        bucket: ${BUCKET}
+        object: 'panel/{file}'
+        error_object: panel/index.html
+        service_account_id: ${SA_ID}
+  /api/{proxy+}:
+    x-yc-apigateway-any-method:
+      parameters:
+        - name: proxy
+          in: path
+          required: true
+          schema:
+            type: string
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${FUNCTION_ID}
+        service_account_id: ${SA_ID}
+        payload_format_version: '0.1'
